@@ -423,7 +423,7 @@ public final class BridgeSession {
             throw new BridgeFailure("not-in-world", "No loaded world");
         Class<?> coreClass = gameClass("zombie.core.Core");
         Object core = coreClass.getMethod("getInstance").invoke(null);
-        String mode = (String)coreClass.getMethod("getGameMode").invoke(core);
+        String mode = PzRuntimeAdapter.modeName(coreClass.getMethod("getGameMode").invoke(core));
         if ((boolean)coreClass.getMethod("isNoSave").invoke(core) || "LastStand".equals(mode) || "Tutorial".equals(mode))
             throw new BridgeFailure("saving-disabled", "Saving is disabled in this game mode");
         Class<?> fs = gameClass("zombie.ZomboidFileSystem");

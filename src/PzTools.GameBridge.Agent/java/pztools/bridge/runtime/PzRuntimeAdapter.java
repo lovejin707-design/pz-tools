@@ -40,6 +40,19 @@ final class PzRuntimeAdapter {
         speed = Class.forName("zombie.ui.SpeedControls", false, loader).getMethod("getCurrentGameSpeed");
     }
 
+    /** Up to 42.21 the game returns the mode as a String; 42.22 returns a zombie.core.GameMode. */
+    static String modeName(Object mode) {
+        if (mode == null) return null;
+        String name = mode instanceof Enum<?> value ? value.name() : mode.toString();
+        // An object without a readable name must not pass as a mode that allows saving.
+        if (name.startsWith(mode.getClass().getName() + "@"))
+            throw new IllegalStateException("Unreadable game mode: " + mode.getClass().getName());
+        String key = name.substring(name.lastIndexOf(':') + 1).replace("_", "").replace(" ", "");
+        if (key.equalsIgnoreCase("LastStand")) return "LastStand";
+        if (key.equalsIgnoreCase("Tutorial")) return "Tutorial";
+        return name;
+    }
+
     static String readVersion(ClassLoader loader) {
         try {
             Class<?> core = Class.forName("zombie.core.Core", false, loader);
@@ -60,7 +73,7 @@ final class PzRuntimeAdapter {
         mode = client.getBoolean(null) || clientSave.getBoolean(null) || server.getBoolean(null)
             ? "Networked" : "LocalSinglePlayer";
         Object core = coreInstance.invoke(null, none);
-        String currentMode = (String)gameMode.invoke(core, none);
+        String currentMode = modeName(gameMode.invoke(core, none));
         if ((boolean)noSave.invoke(core, none) || "LastStand".equals(currentMode) || "Tutorial".equals(currentMode)) mode = "Unsupported";
         // A non-playing state is not necessarily the main menu: loading, startup and
         // unknown states must not be presented as an observed main screen. These final
